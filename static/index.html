@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MY TRAVEL GLOBE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="intro"><!-- 오프닝이 끝나면 app.js가 intro를 뗀다 -->
+  <!-- 3D 지구본이 그려지는 자리 (globe.js) -->
+  <div id="globe"></div>
+
+  <header id="topbar">
+    <div class="brand">
+      <h1>MY TRAVEL GLOBE</h1>
+      <p>다녀온 여행을 지구본 위에 기록하는 사진첩</p>
+      <button id="sunChip" class="sun-chip" title="누르면 실시간 낮·밤과 항상 밝게 보기를 바꿉니다"></button>
+    </div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="여행 · 도시 · 나라 검색" autocomplete="off">
+      <select id="yearFilter"><option value="">전체 연도</option></select>
+      <select id="sortSelect">
+        <option value="recent">최신순</option>
+        <option value="old">오래된순</option>
+        <option value="title">이름순</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- 오른쪽 패널: 여행 목록 / 여행 상세 / 장소 사진첩 (app.js가 내용을 채운다) -->
+  <aside id="panel"></aside>
+
+  <footer id="statsBar">
+    <div class="stat"><b id="sTrips">0</b><span>여행</span></div>
+    <div class="stat"><b id="sPlaces">0</b><span>방문 도시</span></div>
+    <div class="stat"><b id="sCountries">0</b><span>나라</span></div>
+    <div class="stat"><b id="sPhotos">0</b><span>사진</span></div>
+    <div class="stat"><b id="sKm">0</b><span>이동 거리(km)</span></div>
+    <div class="stat-actions">
+      <button id="galleryBtn" class="ghost">🪐 사진 궤도</button>
+      <button id="homeBtn" class="ghost">대한민국 보기</button>
+      <button id="statsBtn" class="ghost">통계 보기</button>
+      <a id="exportBtn" class="ghost button" href="/api/export" download>내보내기</a>
+    </div>
+  </footer>
+
+  <div id="pickBanner" hidden>
+    <span>📍 지구본에서 위치를 클릭하세요</span>
+    <button id="pickDone" class="primary small">선택 완료</button>
+    <button id="pickCancel" class="ghost small">취소</button>
+  </div>
+
+  <!-- 여행 등록·수정 -->
+  <dialog id="tripDialog">
+    <form id="tripForm" method="dialog" novalidate>
+      <h3 id="tripDialogTitle">새 여행</h3>
+      <label>여행 제목 <input name="title" maxlength="40" placeholder="예: 홍콩 여행"></label>
+      <small class="err" data-for="title"></small>
+      <div class="row">
+        <label>시작일 <input name="start_date" type="date"></label>
+        <label>종료일 <input name="end_date" type="date"></label>
+      </div>
+      <small class="err" data-for="start_date"></small>
+      <small class="err" data-for="end_date"></small>
+      <label>색상 <input name="color" type="color" value="#4cc9f0"></label>
+      <small class="err" data-for="color"></small>
+      <label>메모 <textarea name="memo" rows="3" maxlength="500" placeholder="여행 한 줄 소개"></textarea></label>
+      <small class="err" data-for="memo"></small>
+      <div class="actions">
+        <button type="button" class="ghost" data-close>취소</button>
+        <button type="submit" class="primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 장소 등록·수정 -->
+  <dialog id="placeDialog">
+    <form id="placeForm" method="dialog" novalidate>
+      <h3 id="placeDialogTitle">장소 추가</h3>
+      <div class="row">
+        <label>장소 이름 <input name="name" maxlength="40" placeholder="예: 홍콩"></label>
+        <label>나라 <input name="country" maxlength="30" placeholder="예: 중국"></label>
+      </div>
+      <small class="err" data-for="name"></small>
+      <small class="err" data-for="country"></small>
+      <div class="row">
+        <label>위도 <input name="lat" type="number" step="any" placeholder="-90 ~ 90"></label>
+        <label>경도 <input name="lng" type="number" step="any" placeholder="-180 ~ 180"></label>
+      </div>
+      <button type="button" id="pickBtn" class="ghost wide">🌍 지구본에서 위치 선택</button>
+      <small class="err" data-for="lat"></small>
+      <small class="err" data-for="lng"></small>
+      <label>방문일 <input name="visit_date" type="date"></label>
+      <small class="err" data-for="visit_date"></small>
+      <label>메모 <textarea name="memo" rows="3" maxlength="500" placeholder="기억에 남는 것"></textarea></label>
+      <small class="err" data-for="memo"></small>
+      <div class="actions">
+        <button type="button" class="ghost" data-close>취소</button>
+        <button type="submit" class="primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 사진 크게 보기 · 설명 수정 · 삭제 -->
+  <dialog id="photoDialog" class="photo-dialog">
+    <img id="photoView" alt="">
+    <form id="photoForm" method="dialog" novalidate>
+      <input name="caption" maxlength="100" placeholder="사진 설명">
+      <button type="submit" class="primary small">설명 저장</button>
+      <button type="button" id="photoDelete" class="danger small">삭제</button>
+      <button type="button" class="ghost small" data-close>닫기</button>
+    </form>
+  </dialog>
+
+  <!-- 삭제 확인 -->
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h3>삭제할까요?</h3>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button value="no" class="ghost">취소</button>
+        <button value="yes" class="danger">삭제</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 통계 -->
+  <dialog id="statsDialog" class="wide-dialog">
+    <h3>여행 통계</h3>
+    <div id="statsBody"></div>
+    <div class="actions"><button class="ghost" data-close>닫기</button></div>
+  </dialog>
+
+  <!-- 여행 재생 중 도착한 도시 카드 -->
+  <div id="arrival"></div>
+
+  <!-- 오프닝 -->
+  <div id="intro">
+    <h1>MY TRAVEL GLOBE</h1>
+    <p>다녀온 여행을 지구본 위에</p>
+    <span>클릭하면 건너뜁니다</span>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
