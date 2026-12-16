@@ -603,6 +603,14 @@ $('#sunChip').onclick = () => {
 updateSunChip();
 setInterval(updateSunChip, 60000);
 
+// ───────── 나라 이름 켜고 끄기 ─────────
+let namesOn = true;
+$('#namesChip').onclick = () => {
+  namesOn = !namesOn;
+  globe.setNamesVisible(namesOn);
+  $('#namesChip').textContent = namesOn ? '🏷️ 나라 이름 켜짐' : '🏷️ 나라 이름 꺼짐';
+};
+
 // 닫기 버튼 공통 처리
 document.addEventListener('click', (e) => {
   if (e.target.matches('[data-close]')) e.target.closest('dialog').close();

@@ -222,3 +222,14 @@ body.intro #statsBar { opacity: 0; transform: translateY(24px); }
 }
 /* 하단 버튼 4개를 2줄로 */
 .stat-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* ───────── 지구본 나라 이름 ───────── */
+.country-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.country-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity;
+  color: rgba(255, 255, 255, .92); font-size: 12px; letter-spacing: .5px;
+  text-shadow: 0 0 3px #000, 0 0 6px rgba(0, 0, 0, .9);
+}
+.country-label.tier1 { font-size: 13px; font-weight: bold; }
+.country-label.tier3 { font-size: 11px; color: rgba(255, 255, 255, .8); }
+#namesChip { margin-left: 6px; }

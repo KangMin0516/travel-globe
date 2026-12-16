@@ -2,6 +2,7 @@
 // 서버와는 통신하지 않는다. app.js가 데이터를 넘겨주면 그리기만 한다.
 import * as THREE from 'three';
 import { Orbit } from './orbit.js';
+import { COUNTRIES } from './countries.js';
 
 const R = 1; // 지구 반지름
 
@@ -379,6 +380,40 @@ export function createGlobe(container, { onPinClick, onGlobePick }) {
     if (galleryClosing && now - galleryClosing > 800) clearGallery();
   }
 
+  // ── 나라 이름 ──
+  // 지구 위 좌표를 화면 좌표로 바꿔 글자(div)를 그 자리에 띄운다
+  const nameLayer = document.createElement('div');
+  nameLayer.className = 'country-layer';
+  container.appendChild(nameLayer);
+  const countryLabels = COUNTRIES.map(([name, lat, lng, tier]) => {
+    const el = document.createElement('div');
+    el.className = `country-label tier${tier}`;
+    el.textContent = name;
+    nameLayer.appendChild(el);
+    return { el, pos: toVec(lat, lng, R * 1.01), tier };
+  });
+  let namesOn = true;
+  // 등급별로 보이기 시작하는 카메라 거리: 1등급은 항상, 2·3등급은 확대해야 보인다
+  const TIER_DIST = { 1: Infinity, 2: 3.4, 3: 2.4 };
+  function updateNames() {
+    const show = namesOn && !galleryOpen();
+    nameLayer.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    const w = container.clientWidth, h = container.clientHeight;
+    const dist = camera.position.length();
+    countryLabels.forEach(c => {
+      // 지구 앞면을 향할수록 진하게, 가장자리로 갈수록 옅게, 뒤편이면 숨김
+      const facing = c.pos.clone().normalize().dot(camera.position.clone().sub(c.pos).normalize());
+      const byTier = Math.min(1, Math.max(0, (TIER_DIST[c.tier] - dist) / 0.4));
+      const alpha = Math.min(1, Math.max(0, (facing - 0.15) / 0.25)) * byTier;
+      if (alpha <= 0.02) { c.el.style.opacity = 0; return; }
+      const p = c.pos.clone().project(camera);
+      c.el.style.opacity = alpha;
+      c.el.style.transform = `translate(-50%, -50%) translate(${(p.x + 1) / 2 * w}px, ${(1 - p.y) / 2 * h}px)`;
+    });
+  }
+  function setNamesVisible(on) { namesOn = on; }
+
   // ── 마우스 처리 ──
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
   const label = document.createElement('div');
@@ -498,6 +533,8 @@ export function createGlobe(container, { onPinClick, onGlobePick }) {
     // 자동 이동 중에는 마우스 컨트롤의 거리 제한을 적용하지 않는다 (오프닝은 아주 멀리서 시작)
     if (fly || leg) camera.lookAt(0, 0, 0);
     else controls.update();
+    camera.updateMatrixWorld();
+    updateNames();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
@@ -518,7 +555,7 @@ export function createGlobe(container, { onPinClick, onGlobePick }) {
     setTrips, flyTo, flyHome, setPickMode, setMarker,
     playIntro, skipIntro, flyLeg, endRoute,
     isPlaying: () => !!plane,
-    setLightMode, isDaytime, subsolarPoint,
+    setLightMode, isDaytime, subsolarPoint, setNamesVisible,
     openGallery, closeGallery, galleryOpen,
     setHome(h) { home = h; if (!fly) camera.position.copy(toVec(h.lat, h.lng, HOME_DIST)); },
   };
